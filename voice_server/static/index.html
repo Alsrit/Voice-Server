@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Voice Server</title>
+<style>
+body { font-family: sans-serif; max-width: 800px; margin: auto; padding: 1em; }
+form { margin-bottom: 2em; }
+label { display: block; margin-top: 0.5em; }
+textarea { width: 100%; }
+</style>
+</head>
+<body>
+<h1>Voice Server</h1>
+
+<h2>TTS</h2>
+<form id="ttsForm">
+  <label>Text:<br><textarea name="text" rows="3"></textarea></label>
+  <label>Voice: <input name="voice" value="irina"></label>
+  <label>Format:
+    <select name="format">
+      <option value="wav">wav</option>
+      <option value="mp3">mp3</option>
+      <option value="ogg">ogg</option>
+      <option value="flac">flac</option>
+    </select>
+  </label>
+  <button type="submit">Speak</button>
+</form>
+<audio id="ttsAudio" controls></audio>
+
+<h2>STT</h2>
+<form id="sttForm">
+  <label>Audio: <input type="file" name="audio"></label>
+  <label>Model size: <input name="model_size" value="small"></label>
+  <button type="submit">Transcribe</button>
+</form>
+<pre id="sttResult"></pre>
+
+<script>
+document.getElementById('ttsForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const res = await fetch('/speak', {method: 'POST', body: formData});
+  const blob = await res.blob();
+  document.getElementById('ttsAudio').src = URL.createObjectURL(blob);
+};
+
+document.getElementById('sttForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const res = await fetch('/stt', {method: 'POST', body: formData});
+  const data = await res.json();
+  document.getElementById('sttResult').textContent = data.text || JSON.stringify(data);
+};
+</script>
+</body>
+</html>
