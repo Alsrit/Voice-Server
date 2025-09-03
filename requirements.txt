@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+python-multipart
+piper-tts
+faster-whisper
+huggingface_hub

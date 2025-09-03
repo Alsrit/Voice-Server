@@ -28,13 +28,15 @@
 python3 -m venv ~/.venvs/voice
 source ~/.venvs/voice/bin/activate
 
-pip install -U fastapi uvicorn python-multipart piper-tts faster-whisper huggingface_hub
+pip install -r requirements.txt
 sudo apt -y install ffmpeg sox
 
-# Скачать код и перейти в папку проекта
-uvicorn voice_server:app --host 0.0.0.0 --port 8000
+# Запуск
+python tts_api.py
 # или
-python -m voice_server
+uvicorn voice_server:app --host 0.0.0.0 --port 8000
+
+```
 
 Откройте http://<server-ip>:8000.
 
