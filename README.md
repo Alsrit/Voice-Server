@@ -2,7 +2,7 @@
 
 # Offline Voice Server (Piper TTS + Faster-Whisper STT)
 
-Однофайловый сервис для **синтеза** (Piper) и **распознавания** речи (Faster-Whisper) с удобной веб-мордачкой:
+Модульный сервис для **синтеза** (Piper) и **распознавания** речи (Faster-Whisper) с удобной веб-мордачкой:
 - менеджер голосов Piper (скачать/удалить/список),
 - менеджер моделей Whisper (скачать/удалить/список/статус),
 - улучшение TTS c SoX (пресеты + ручные настройки),
@@ -14,25 +14,36 @@
 - `ffmpeg`, `sox`
 - Дисковое место: Piper-голос ~60–200 МБ; Whisper: `tiny`~150 МБ, `small`~500 МБ, `medium`~1.5 ГБ, `large-v3`~3.1 ГБ
 
+## Переменные окружения
+
+Для более гибкой настройки можно определить:
+
+- `PIPER_VOICES_DIR` — где хранить голоса Piper
+- `WHISPER_CACHE_DIR` — каталог кэша моделей Whisper
+- `USE_LOCAL_ONLY_STT` — `0` разрешит догрузку моделей из интернета при распознавании
+
 ## Быстрый старт
 
 ```bash
 python3 -m venv ~/.venvs/voice
 source ~/.venvs/voice/bin/activate
 
-pip install -U fastapi uvicorn python-multipart piper-tts faster-whisper huggingface_hub
+pip install -r requirements.txt
 sudo apt -y install ffmpeg sox
 
-# Скачать код и перейти в папку проекта
-# (или скопировать tts_api.py в /opt/voice-server)
-uvicorn tts_api:app --host 0.0.0.0 --port 8000
+# Запуск
+python tts_api.py
+# или
+uvicorn voice_server:app --host 0.0.0.0 --port 8000
+
+```
 
 Откройте http://<server-ip>:8000.
 
 Загрузка голосов Piper
 
 В блоке «Голоса Piper — менеджер» введите preset irina-medium → Заполнить → Скачать.
-Доступны также denis-medium, amy-medium.
+Доступны также denis-medium, amy-medium, irina-high, amy-high.
 Файлы попадают в ~/.local/share/piper-tts/piper-voices.
 
 Загрузка моделей STT
@@ -87,7 +98,7 @@ language (ru|en|..., default ru)
 
 vad_filter (true|false, default true)
 
-доп.: beam_size, best_of, temperature, compute_type (int8 по умолчанию)
+доп.: beam_size, best_of, temperature, device (cpu|cuda, default cpu), compute_type (авто)
 
 Примеры curl
 
@@ -124,7 +135,7 @@ After=network.target
 User=root
 Environment="PATH=/root/.venvs/voice/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
 WorkingDirectory=/root
-ExecStart=/root/.venvs/voice/bin/uvicorn tts_api:app --host 0.0.0.0 --port 8000
+ExecStart=/root/.venvs/voice/bin/uvicorn voice_server:app --host 0.0.0.0 --port 8000
 Restart=on-failure
 RestartSec=3
 
@@ -156,9 +167,11 @@ server {
 
 Тонкие настройки
 
-Отключение сети при STT: по умолчанию распознавание оффлайн. Если надо разрешать онлайновые догрузки при /stt, поменяйте в коде USE_LOCAL_ONLY_STT=False.
+Отключение сети при STT: по умолчанию распознавание оффлайн. Если надо разрешать онлайновые догрузки при /stt, установите переменную окружения `USE_LOCAL_ONLY_STT=0`.
 
 Оптимальный баланс: используйте small для повседневной точности/скорости; medium — если важнее качество. large-v3 — только осознанно (3.1 ГБ).
+
+Загруженные модели Whisper кэшируются в памяти для ускорения. Чтобы освободить память или переключиться на другую версию, перезапустите сервис.
 
 Улучшение TTS: пресеты «Мягче», «Ярче», «Радио», «Комната», «Чистый». Можно комбинировать вручную (SoX-фильтры).
 
